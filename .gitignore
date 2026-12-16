@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.vscode/
+node_modules/
+node-red/.runtime/
+node-red/.*.backup
+node-red/*_cred.json
+*.log
+*.key
+*.pem
+*.pfx

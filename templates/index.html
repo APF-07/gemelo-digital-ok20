@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102520">
+  <title>{{ 'SCADA · Node-RED' if capa2 else 'Gemelo digital' }} | OK-20 Rougher</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+  <script defer src="{{ url_for('static', filename='simulacion.js') }}"></script>
+  {% if capa2 %}
+  <script defer src="{{ url_for('static', filename='scada.js') }}"></script>
+  {% endif %}
+</head>
+<body data-dt="{{ dt }}" data-rebose="{{ rebose }}">
+  <header class="topbar">
+    <div class="shell masthead">
+      <div class="identity"><span class="emblem" aria-hidden="true">OK</span><span>OUTOKUMPU <strong>OK-20</strong></span></div>
+      {% if capa2 %}
+      <span class="layer">Capa 2 <span> / </span> Supervisión con Node-RED</span>
+      {% else %}
+      <span class="layer">Capa 1 <span> / </span> Gemelo digital de proceso</span>
+      {% endif %}
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="titulo">
+      <div><p class="eyebrow">FLOTACIÓN ROUGHER</p><h1>Celda OK-20</h1></div>
+      <div class="actions">
+        <span class="status" id="estado" role="status">Conectando…</span>
+        <button id="reiniciar" type="button" disabled>Restablecer</button>
+        <button id="marcha" class="primary" type="button" disabled>Iniciar simulación</button>
+      </div>
+    </section>
+    {% if capa2 %}
+    <section id="scada" aria-label="Supervisión de la planta">
+      <div class="enlace">
+        <span id="conexion" class="status" role="status">Conectando con Node-RED…</span>
+        {% if not nube %}
+        <a href="{{ editor }}/" target="_blank" rel="noopener">Abrir flujo ↗</a>
+        {% endif %}
+      </div>
+      <div class="prueba">
+        <span id="progreso">Dardo al 52 % durante 10 s y al 75 % durante otros 10 s</span>
+        <button id="ensayo" type="button" disabled>Ensayo 52 → 75 %</button>
+      </div>
+    </section>
+    {% endif %}
+    <p id="aviso" class="aviso" role="alert" hidden></p>
+    <section class="kpis" aria-label="Instrumentación">
+      <article class="kpi emphasis"><div><h2>Altura de espuma</h2><span>LIT-101</span></div><p><strong id="pv">—</strong> mm</p><output id="cambio">Esperando lecturas</output><small id="error">SP − PV</small></article>
+      <article class="kpi"><div><h2>Nivel de pulpa</h2></div><p><strong id="pulpa">—</strong> m</p><small id="aparente">Nivel aparente —</small></article>
+      <article class="kpi"><div><h2>Alimentación</h2><span>FIT-101</span></div><p><strong id="q_in">—</strong> m³/h</p><small>Caudal de pulpa</small></article>
+      <article class="kpi"><div><h2>Flujo de aire</h2><span>FIT-102</span></div><p><strong id="q_air">—</strong> Nm³/min</p><small>Caudal de inyección</small></article>
+    </section>
+    <div class="workspace">
+      <section class="panel vessel">
+        <header class="panel-head">
+          <div><h2>Corte de la celda</h2><p>Área efectiva 7,5 m² · Rebose 2,70 m</p></div>
+          <span id="reloj" class="readout">t = 0,0 s</span>
+        </header>
+        <div class="diagram">
+          <canvas id="celda" role="img" aria-label="Esquema de la celda con alimentación, aire, concentrado y descarga de colas"></canvas>
+          <div class="legend" aria-label="Capas de la celda"><span class="key pulp">Pulpa</span><span class="key gas">Expansión por aire</span><span class="key froth">Espuma</span></div>
+        </div>
+        <footer class="vessel-foot">
+          <div><span>Descarga de colas</span><strong id="colas">—</strong></div>
+          <div><span>Caudal de concentrado</span><strong id="concentrado">—</strong></div>
+          <div><span>Variación del nivel de pulpa</span><strong id="balance">—</strong></div>
+        </footer>
+      </section>
+      <section class="panel controls">
+        <header class="panel-head"><div><h2>Mandos de proceso</h2><p>Operación manual</p></div></header>
+        <div class="control-body">
+          <label class="slider" for="alimentacion"><span>Alimentación <small>FIT-101</small></span><output id="o-alimentacion" for="alimentacion"></output></label>
+          <input id="alimentacion" type="range" min="120" max="180" value="150" step="1" aria-label="Alimentación FIT-101 en metros cúbicos por hora">
+          <label class="toggle"><input type="checkbox" id="perturbacion"> Perturbación automática de alimentación</label>
+          <label class="slider" for="aire"><span>Válvula de aire <small>FCV-102</small></span><output id="o-aire" for="aire"></output></label>
+          <input id="aire" type="range" min="4" max="9" step="0.1" value="6.5" aria-label="Caudal comandado en la válvula de aire en metros cúbicos normales por minuto">
+          <label class="slider" for="dardo"><span>Válvula dardo <small>LCV-101</small></span><output id="o-dardo" for="dardo"></output></label>
+          <input id="dardo" type="range" min="0" max="100" step="0.1" value="52" aria-label="Apertura de válvula dardo en porcentaje">
+          <div class="reference">
+            <label class="slider" for="consigna"><span>Consigna de espuma <small>REFERENCIA</small></span><output id="o-consigna" for="consigna"></output></label>
+            <input id="consigna" type="range" min="0" max="500" step="1" value="250" aria-label="Consigna de espuma de referencia en milímetros">
+            <label class="toggle"><input type="checkbox" id="ruido" checked> Ruido de medición LIT-101</label>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="panel trends">
+      <header class="panel-head">
+        <div><h2>Tendencias</h2><p>Últimos 120 s de tiempo simulado</p></div>
+        <a class="button export" href="{{ url_for('exportar') }}">Descargar CSV <span aria-hidden="true">↓</span></a>
+      </header>
+      <div class="charts">
+        <article class="foam-chart">
+          <div class="chart-head"><div><h3><span class="marker espuma"></span>Altura de espuma <small>mm</small></h3><p id="escala">Escala vertical</p></div>
+            <button id="zoom" type="button" aria-controls="graf-pv" aria-pressed="true">Zoom automático</button>
+          </div>
+          <canvas id="graf-pv" role="img" aria-label="Histórico de la altura de espuma" aria-describedby="escala"></canvas>
+        </article>
+        <article><h3><span class="marker pulpa"></span>Pulpa <small>m</small></h3><canvas id="graf-pulpa" role="img" aria-label="Histórico del nivel de pulpa"></canvas></article>
+        <article><h3><span class="marker qin"></span>Alimentación <small>m³/h</small></h3><canvas id="graf-qin" role="img" aria-label="Histórico del caudal de alimentación"></canvas></article>
+        <article><h3><span class="marker qair"></span>Aire <small>Nm³/min</small></h3><canvas id="graf-qair" role="img" aria-label="Histórico del caudal de aire"></canvas></article>
+      </div>
+    </section>
+    <footer class="page-foot"><span>OK-20 · MODELO HIDRODINÁMICO</span><span>Euler · Δt = 0,5 s</span></footer>
+  </main>
+</body>
+</html>

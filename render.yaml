@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: gemelo-digital-ok20
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: OK20_CLAVE_PANEL
+        sync: false
+      - key: OK20_API_KEY
+        generateValue: true

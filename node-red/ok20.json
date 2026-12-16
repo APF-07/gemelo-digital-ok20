@@ -1,0 +1,346 @@
+[
+    {
+        "id": "a020000000000001",
+        "type": "tab",
+        "label": "OK-20 · Capa 2",
+        "disabled": false,
+        "info": "Gemelo local en 127.0.0.1:5000. En pausa se consulta /state. En marcha se ejecuta un paso de 0,5 s por ciclo. El panel recibe los valores por /ok20/estado."
+    },
+    {
+        "id": "b020000000000002",
+        "type": "comment",
+        "z": "a020000000000001",
+        "name": "Ciclo de proceso · un paso por respuesta",
+        "x": 210,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "b020000000000003",
+        "type": "inject",
+        "z": "a020000000000001",
+        "name": "Cada 500 ms",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "0.5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.25,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 150,
+        "y": 100,
+        "wires": [
+            [
+                "b020000000000004"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000004",
+        "type": "function",
+        "z": "a020000000000001",
+        "name": "Preparar ciclo",
+        "func": "const planta = flow.get(\"ok20\");\nif (!planta || flow.get(\"pendiente\")) return null;\n\nconst mando = planta.mandos;\nmsg.operacion = planta.reinicio ? \"reset\" : (planta.marcha ? \"step\" : \"state\");\nmsg.method = msg.operacion === \"state\" ? \"GET\" : \"POST\";\nconst puerto = env.get(\"OK20_PUERTO\") || \"5000\";\nmsg.url = \"http://127.0.0.1:\" + puerto + \"/\" + msg.operacion;\nmsg.requestTimeout = 1500;\nmsg.headers = { \"X-OK20-Reloj\": env.get(\"OK20_RELOJ\") || \"node-red\", \"Content-Type\": \"application/json\" };\ndelete msg.payload;\nif (msg.operacion === \"step\") {\n    if (planta.ensayo) {\n        mando.mv_valvula = planta.muestra.t_sim < 10 ? 52 : 75;\n    }\n    msg.payload = {\n        dt: 0.5, mv_valvula: mando.mv_valvula, sp_aire: mando.sp_aire,\n        ruido_sensor: mando.ruido_sensor\n    };\n    if (!mando.perturbacion) msg.payload.q_in = mando.q_in;\n} else if (msg.operacion === \"reset\") {\n    msg.payload = {};\n}\nflow.set(\"pendiente\", msg._msgid);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "const inicial = {\n    mv_valvula: 52, q_in: 150, sp_aire: 6.5, consigna: 250,\n    ruido_sensor: true, perturbacion: false\n};\nflow.set(\"inicial\", inicial);\nflow.set(\"ok20\", {\n    mandos: { ...inicial }, marcha: false, reinicio: false,\n    ensayo: false, resultado: null, muestra: null, tags: null,\n    ultimoContacto: 0, error: \"\"\n});\nflow.set(\"pendiente\", null);",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 100,
+        "wires": [
+            [
+                "b020000000000005"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000005",
+        "type": "http request",
+        "z": "a020000000000001",
+        "name": "Flask · OK-20",
+        "method": "use",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": true,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [],
+        "x": 590,
+        "y": 100,
+        "wires": [
+            [
+                "b020000000000006"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000006",
+        "type": "function",
+        "z": "a020000000000001",
+        "name": "Validar y mapear tags",
+        "func": "if (flow.get(\"pendiente\") !== msg._msgid) return null;\nflow.set(\"pendiente\", null);\nconst planta = flow.get(\"ok20\");\nconst dato = msg.payload;\nconst campos = [\"t_sim\", \"h_espuma_mm\", \"q_in\", \"q_air\", \"valvula_colas_pct\",\n    \"h_pulpa\", \"h_aparente\", \"q_out\", \"q_concentrado\", \"dh_dt_m_h\"];\nif (msg.error || msg.statusCode !== 200 || !dato || !campos.every(k => Number.isFinite(dato[k]))) {\n    planta.marcha = false;\n    planta.ensayo = false;\n    planta.reinicio = false;\n    planta.ultimoContacto = 0;\n    planta.error = \"Fallo de comunicación con la celda. Se ha pausado el ciclo.\";\n    flow.set(\"ok20\", planta);\n    node.status({fill:\"red\", shape:\"ring\", text:\"Sin respuesta de Flask\"});\n    return null;\n}\n\nif (msg.operacion === \"reset\") {\n    planta.mandos = { ...flow.get(\"inicial\") };\n    planta.reinicio = false;\n    planta.resultado = null;\n}\nif (planta.ensayo && msg.operacion === \"step\") {\n    if (dato.t_sim === 10) planta.minimo = dato.h_espuma_mm;\n    if (dato.t_sim >= 20) {\n        planta.marcha = false;\n        planta.ensayo = false;\n        planta.resultado = {\n            inicio: planta.inicio,\n            a10: planta.minimo,\n            a20: dato.h_espuma_mm\n        };\n    }\n}\nplanta.muestra = dato;\nplanta.ultimoContacto = Date.now();\nplanta.error = \"\";\nplanta.tags = {\n    PV_Altura_Espuma: dato.h_espuma_mm,\n    SP_Altura_Espuma: planta.mandos.consigna,\n    MV_Valvula_Dardo: dato.valvula_colas_pct,\n    Perturbacion_Qin: dato.q_in,\n    Flujo_Aire_Qair: dato.q_air\n};\nflow.set(\"ok20\", planta);\nconst estado = planta.marcha ? \"En marcha\" : \"Pausa\";\nnode.status({fill:\"green\", shape:planta.marcha ? \"dot\" : \"ring\",\n    text:estado + \" · \" + dato.t_sim + \" s · \" + dato.h_espuma_mm + \" mm\"});\nif (msg.operacion === \"state\") return null;\nreturn { payload: planta.tags, t_sim: dato.t_sim };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 840,
+        "y": 100,
+        "wires": [
+            [
+                "b020000000000007"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000007",
+        "type": "debug",
+        "z": "a020000000000001",
+        "name": "Tags OK-20",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1080,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "b020000000000008",
+        "type": "catch",
+        "z": "a020000000000001",
+        "name": "Fallo HTTP",
+        "scope": [
+            "b020000000000005"
+        ],
+        "uncaught": false,
+        "x": 590,
+        "y": 170,
+        "wires": [
+            [
+                "b020000000000006"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000009",
+        "type": "comment",
+        "z": "a020000000000001",
+        "name": "Panel de supervisión y mandos manuales",
+        "x": 220,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "b020000000000010",
+        "type": "http in",
+        "z": "a020000000000001",
+        "name": "GET /ok20/estado",
+        "url": "/ok20/estado",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 300,
+        "wires": [
+            [
+                "b020000000000011"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000011",
+        "type": "function",
+        "z": "a020000000000001",
+        "name": "Lecturas y enlace",
+        "func": "const planta = flow.get(\"ok20\");\nmsg.headers = {\"Cache-Control\":\"no-store\"};\nif (!planta) {\n    msg.statusCode = 503;\n    msg.payload = {error:\"Iniciando Node-RED.\"};\n} else {\n    msg.payload = {\n        conectado: Date.now() - planta.ultimoContacto <= 2500,\n        marcha: planta.marcha, reinicio: planta.reinicio,\n        mandos: planta.mandos, muestra: planta.muestra, tags: planta.tags,\n        ensayo: planta.ensayo, resultado: planta.resultado, error: planta.error\n    };\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 300,
+        "wires": [
+            [
+                "b020000000000012"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000012",
+        "type": "http response",
+        "z": "a020000000000001",
+        "name": "Estado JSON",
+        "statusCode": "",
+        "headers": {},
+        "x": 750,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "b020000000000013",
+        "type": "http in",
+        "z": "a020000000000001",
+        "name": "POST /ok20/mando",
+        "url": "/ok20/mando",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 390,
+        "wires": [
+            [
+                "b020000000000014"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000014",
+        "type": "function",
+        "z": "a020000000000001",
+        "name": "Validar orden",
+        "func": "const planta = flow.get(\"ok20\");\nconst orden = msg.payload;\nfunction responder(codigo, error) {\n    if (!msg.res) {\n        if (error) node.warn(error);\n        return null;\n    }\n    msg.statusCode = codigo;\n    msg.payload = error ? { error } : { aceptado: true };\n    return msg;\n}\nif (!planta || planta.reinicio) return responder(409, \"Espera a que termine el reinicio.\");\nif (!orden || typeof orden.accion !== \"string\") return responder(400, \"Falta la acción.\");\nif (orden.accion !== \"pausar\" && Date.now() - planta.ultimoContacto > 2500) {\n    return responder(409, \"Espera la conexión con la planta.\");\n}\nif (planta.ensayo && ![\"pausar\", \"restablecer\"].includes(orden.accion)) {\n    return responder(409, \"Pausa el ensayo antes de cambiar los mandos.\");\n}\n\nswitch (orden.accion) {\n    case \"iniciar\":\n        planta.marcha = true;\n        planta.resultado = null;\n        break;\n    case \"pausar\":\n        planta.marcha = false;\n        planta.ensayo = false;\n        break;\n    case \"restablecer\":\n        planta.marcha = false;\n        planta.ensayo = false;\n        planta.reinicio = true;\n        break;\n    case \"ensayo\":\n        if (planta.marcha || planta.muestra.t_sim !== 0) {\n            return responder(409, \"Restablece la celda antes de iniciar el ensayo.\");\n        }\n        planta.mandos = { ...flow.get(\"inicial\"), ruido_sensor: false };\n        planta.ensayo = true;\n        planta.inicio = planta.muestra.h_espuma_mm;\n        planta.resultado = null;\n        planta.marcha = true;\n        break;\n    case \"ajustar\": {\n        const limites = {\n            mv_valvula: [0, 100], q_in: [120, 180], sp_aire: [4, 9], consigna: [0, 500]\n        };\n        const campo = orden.campo;\n        const valor = orden.valor;\n        if (Object.hasOwn(limites, campo)) {\n            const [min, max] = limites[campo];\n            if (!Number.isFinite(valor) || valor < min || valor > max) {\n                return responder(400, \"Valor fuera de rango.\");\n            }\n        } else if (![\"ruido_sensor\", \"perturbacion\"].includes(campo) || typeof valor !== \"boolean\") {\n            return responder(400, \"Mando desconocido o valor inválido.\");\n        }\n        planta.mandos[campo] = valor;\n        break;\n    }\n    default:\n        return responder(400, \"Acción desconocida.\");\n}\nflow.set(\"ok20\", planta);\nreturn responder(200);",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 460,
+        "y": 390,
+        "wires": [
+            [
+                "b020000000000015"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000015",
+        "type": "http response",
+        "z": "a020000000000001",
+        "name": "Confirmar orden",
+        "statusCode": "",
+        "headers": {},
+        "x": 750,
+        "y": 390,
+        "wires": []
+    },
+    {
+        "id": "b020000000000016",
+        "type": "inject",
+        "z": "a020000000000001",
+        "name": "Iniciar",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.25,
+        "topic": "",
+        "payload": "{\"accion\":\"iniciar\"}",
+        "payloadType": "json",
+        "x": 150,
+        "y": 460,
+        "wires": [
+            [
+                "b020000000000014"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000017",
+        "type": "inject",
+        "z": "a020000000000001",
+        "name": "Pausar",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.25,
+        "topic": "",
+        "payload": "{\"accion\":\"pausar\"}",
+        "payloadType": "json",
+        "x": 150,
+        "y": 510,
+        "wires": [
+            [
+                "b020000000000014"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000018",
+        "type": "inject",
+        "z": "a020000000000001",
+        "name": "Dardo al 52 %",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.25,
+        "topic": "",
+        "payload": "{\"accion\":\"ajustar\",\"campo\":\"mv_valvula\",\"valor\":52}",
+        "payloadType": "json",
+        "x": 150,
+        "y": 560,
+        "wires": [
+            [
+                "b020000000000014"
+            ]
+        ]
+    },
+    {
+        "id": "b020000000000019",
+        "type": "inject",
+        "z": "a020000000000001",
+        "name": "Dardo al 75 %",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.25,
+        "topic": "",
+        "payload": "{\"accion\":\"ajustar\",\"campo\":\"mv_valvula\",\"valor\":75}",
+        "payloadType": "json",
+        "x": 150,
+        "y": 610,
+        "wires": [
+            [
+                "b020000000000014"
+            ]
+        ]
+    }
+]

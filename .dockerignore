@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!requirements.txt
+!app.py
+!modelo_celda.py
+!iniciar_capa2.py
+!servidor_render.py
+!static/
+!static/*.js
+!static/*.css
+!templates/
+!templates/index.html
+!node-red/
+node-red/*
+!node-red/settings.js
+!node-red/ok20.json
