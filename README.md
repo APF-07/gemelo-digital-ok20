@@ -8,7 +8,11 @@ El servicio ejecuta Flask con Waitress y Node-RED dentro del mismo contenedor. E
 
 ### Ver el flujo en vivo en Render
 
-En el panel, pulsa **Abrir flujo** o agrega `/red/` a la URL del servicio. El editor en Render abre directamente el diagrama en modo público de solo lectura. Para ver los cinco tags, abre **Depuración** en la barra lateral y pulsa **Iniciar simulación** en la pestaña del panel. El estado bajo **Validar y mapear tags** muestra el tiempo y la espuma de la misma celda. En pausa se detiene la emisión de nuevas muestras.
+En el panel, pulsa **Abrir flujo** o agrega `/red/` a la URL del servicio. Cualquier persona con el enlace puede ver el diagrama y usar cuatro botones sin iniciar sesión. Pulsa el cuadrado a la izquierda de **Iniciar**, **Pausar**, **Dardo al 52 %** o **Dardo al 75 %**. Todos los visitantes y el panel SCADA comparten la misma celda virtual. En pausa, el cambio del dardo se refleja en los tags al reanudar. **Pausar** también interrumpe un ensayo automático.
+
+Abre **Depuración** para ver los cinco tags y observa el tiempo y la espuma bajo **Validar y mapear tags**. Para comprobar la respuesta, inicia la simulación, mantén el dardo al 52 % durante 10 s y luego al 75 % durante otros 10 s. Con la celda recién restablecida y los caudales nominales, la tendencia de la espuma pasa de bajar a subir.
+
+En Render, la lógica del flujo está protegida contra cambios y despliegues desde el editor. `node-red/nube.js` acepta únicamente los cuatro identificadores de botones de `node-red/ok20.json` con un cuerpo JSON vacío (`{}`). Envía cada orden fija al mismo validador del panel. El reloj **Cada 500 ms** se ejecuta automáticamente y queda fuera de los mandos públicos.
 
 Para cambiar la lógica, edita el flujo en la instancia local, pulsa **Desplegar**, comprueba los cambios de `node-red/ok20.json` y súbelos a GitHub. Tras el despliegue en Render, recarga la pestaña del editor. La clave de integración `OK20_API_KEY` se reserva para `/scada`.
 

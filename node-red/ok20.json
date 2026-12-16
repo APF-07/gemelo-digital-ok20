@@ -4,7 +4,7 @@
         "type": "tab",
         "label": "OK-20 · Capa 2",
         "disabled": false,
-        "info": "El panel SCADA gestiona la marcha y la pausa. En pausa se consulta /state. En marcha se ejecuta un paso de 0,5 s por ciclo. La pestaña Depuración muestra los cinco tags de la OK-20."
+        "info": "Pulsa el cuadrado a la izquierda de Iniciar, Pausar, Dardo al 52 % o Dardo al 75 %. El panel SCADA y los cuatro botones comparten la misma simulación. En marcha se ejecuta un paso de 0,5 s por ciclo. Abre Depuración para ver los cinco tags de la OK-20."
     },
     {
         "id": "b020000000000002",
