@@ -4,7 +4,7 @@
         "type": "tab",
         "label": "OK-20 · Capa 2",
         "disabled": false,
-        "info": "Gemelo local en 127.0.0.1:5000. En pausa se consulta /state. En marcha se ejecuta un paso de 0,5 s por ciclo. El panel recibe los valores por /ok20/estado."
+        "info": "El panel SCADA gestiona la marcha y la pausa. En pausa se consulta /state. En marcha se ejecuta un paso de 0,5 s por ciclo. La pestaña Depuración muestra los cinco tags de la OK-20."
     },
     {
         "id": "b020000000000002",
@@ -109,7 +109,7 @@
         "type": "debug",
         "z": "a020000000000001",
         "name": "Tags OK-20",
-        "active": false,
+        "active": true,
         "tosidebar": true,
         "console": false,
         "tostatus": false,

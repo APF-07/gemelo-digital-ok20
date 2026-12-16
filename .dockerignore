@@ -14,3 +14,4 @@
 node-red/*
 !node-red/settings.js
 !node-red/ok20.json
+!node-red/nube.js

@@ -35,9 +35,7 @@
     <section id="scada" aria-label="Supervisión de la planta">
       <div class="enlace">
         <span id="conexion" class="status" role="status">Conectando con Node-RED…</span>
-        {% if not nube %}
-        <a href="{{ editor }}/" target="_blank" rel="noopener">Abrir flujo ↗</a>
-        {% endif %}
+        <a href="{{ '/red/' if nube else editor + '/' }}" target="_blank" rel="noopener">Abrir flujo ↗</a>
       </div>
       <div class="prueba">
         <span id="progreso">Dardo al 52 % durante 10 s y al 75 % durante otros 10 s</span>

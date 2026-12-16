@@ -4,7 +4,13 @@ El proyecto incluye el gemelo de proceso de la **Capa 1** y la supervisión loca
 
 ## Publicar en Render desde GitHub
 
-El servicio ejecuta Flask con Waitress y Node-RED dentro del mismo contenedor. El panel y la API comparten una sola planta virtual. El editor de Node-RED se usa desde Windows. En Render, el flujo se carga directamente desde `node-red/ok20.json`.
+El servicio ejecuta Flask con Waitress y Node-RED dentro del mismo contenedor. El panel y la API comparten una sola planta virtual. El flujo se carga desde `node-red/ok20.json`.
+
+### Ver el flujo en vivo en Render
+
+En el panel, pulsa **Abrir flujo** o agrega `/red/` a la URL del servicio. Inicia sesión en Node-RED con el usuario `ok20` y la contraseña del panel. El editor en Render tiene permisos de lectura. Para ver los cinco tags, abre **Depuración** en la barra lateral y pulsa **Iniciar simulación** en la pestaña del panel. El estado bajo **Validar y mapear tags** muestra el tiempo y la espuma de la misma celda. En pausa se detiene la emisión de nuevas muestras.
+
+Para cambiar la lógica, edita el flujo en la instancia local, pulsa **Desplegar**, comprueba los cambios de `node-red/ok20.json` y súbelos a GitHub. Tras el despliegue en Render, recarga la pestaña del editor. La clave de integración `OK20_API_KEY` se reserva para `/scada`.
 
 ### 1. Subir el proyecto con Git
 
@@ -17,7 +23,7 @@ Set-Location "$env:USERPROFILE\Desktop\GEMELO_DIGITAL_OK20"
 git init -b main
 git add .gitignore .dockerignore Dockerfile render.yaml requirements.txt README.md
 git add app.py iniciar_capa2.py modelo_celda.py servidor_render.py static templates ensayos
-git add node-red/ok20.json node-red/settings.js
+git add node-red/ok20.json node-red/settings.js node-red/nube.js
 git status --short
 git commit -m "Preparar el gemelo OK-20 y Node-RED para Render"
 git remote add origin https://github.com/TU_USUARIO/gemelo-digital-ok20.git

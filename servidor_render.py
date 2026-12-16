@@ -1,7 +1,6 @@
-"""Una planta virtual compartida y un flujo privado de Node-RED por servicio."""
+"""Planta OK-20 con panel, API y editor de consulta en el mismo servicio."""
 import json
 import os
-from pathlib import Path
 import secrets
 import shutil
 import signal
@@ -70,21 +69,17 @@ def ejecutar():
     app = crear_servicio(
         os.environ.get("OK20_CLAVE_PANEL"), os.environ.get("OK20_API_KEY"), clave_reloj
     )
-    servidor = create_server(app, host="0.0.0.0", port=puerto, threads=8, max_request_body_size=16384)
     nodo = shutil.which("node")
-    comando = shutil.which("node-red")
-    if not nodo or not comando:
+    if not nodo:
         raise SystemExit("Se requiere Node.js con Node-RED.")
-    ejecutable = Path(comando).resolve()
-    if os.name == "nt":
-        ejecutable = Path(comando).parent / "node_modules" / "node-red" / "red.js"
 
+    # Node-RED recibe las conexiones de Render. Flask solo escucha dentro del contenedor.
+    servidor = create_server(app, host="127.0.0.1", port=0, threads=8, max_request_body_size=16384)
     entorno = os.environ.copy()
-    entorno.pop("OK20_CLAVE_PANEL", None)
     entorno.pop("OK20_API_KEY", None)
-    entorno.update(OK20_NUBE="1", OK20_PUERTO=str(puerto), OK20_RELOJ=clave_reloj)
+    entorno.update(PORT=str(puerto), OK20_PUERTO=str(servidor.effective_port), OK20_RELOJ=clave_reloj)
     with TemporaryDirectory(prefix="ok20-") as runtime:
-        args = [nodo, str(ejecutable), "--userDir", runtime, "--settings", str(FLUJO / "settings.js")]
+        args = [nodo, str(FLUJO / "nube.js"), runtime]
         flujo = subprocess.Popen(args, cwd=RAIZ, env=entorno)
         try:
             signal.signal(signal.SIGTERM, signal.default_int_handler)
