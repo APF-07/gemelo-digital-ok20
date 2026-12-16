@@ -3,25 +3,19 @@
 const http = require('node:http');
 const express = require('express');
 const RED = require('node-red');
-const bcrypt = require('bcryptjs');
 const { createProxyMiddleware } = require('http-proxy-middleware');
 const ajustes = require('./settings');
 
 // El editor y el panel comparten el puerto público. Node-RED gestiona su WebSocket.
 const publico = express();
 const servidor = http.createServer(publico);
-const usuario = {
-    username: 'ok20',
-    password: bcrypt.hashSync(process.env.OK20_CLAVE_PANEL, 12),
-    permissions: 'read',
-};
-delete process.env.OK20_CLAVE_PANEL;
 
 RED.init(servidor, {
     ...ajustes,
     userDir: process.argv[2],
     httpAdminRoot: '/red/',
-    adminAuth: { type: 'credentials', users: [usuario] },
+    // El acceso anónimo permite observar el flujo y sus mensajes en vivo.
+    adminAuth: { type: 'credentials', users: [], default: { permissions: 'read' } },
     editorTheme: { page: { title: 'OK-20 · Node-RED' }, tours: false },
     externalModules: { palette: { allowInstall: false }, modules: { allowInstall: false } },
 });

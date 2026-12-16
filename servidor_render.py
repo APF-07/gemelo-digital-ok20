@@ -77,6 +77,7 @@ def ejecutar():
     servidor = create_server(app, host="127.0.0.1", port=0, threads=8, max_request_body_size=16384)
     entorno = os.environ.copy()
     entorno.pop("OK20_API_KEY", None)
+    entorno.pop("OK20_CLAVE_PANEL", None)
     entorno.update(PORT=str(puerto), OK20_PUERTO=str(servidor.effective_port), OK20_RELOJ=clave_reloj)
     with TemporaryDirectory(prefix="ok20-") as runtime:
         args = [nodo, str(FLUJO / "nube.js"), runtime]

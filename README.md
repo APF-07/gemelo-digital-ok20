@@ -8,7 +8,7 @@ El servicio ejecuta Flask con Waitress y Node-RED dentro del mismo contenedor. E
 
 ### Ver el flujo en vivo en Render
 
-En el panel, pulsa **Abrir flujo** o agrega `/red/` a la URL del servicio. Inicia sesión en Node-RED con el usuario `ok20` y la contraseña del panel. El editor en Render tiene permisos de lectura. Para ver los cinco tags, abre **Depuración** en la barra lateral y pulsa **Iniciar simulación** en la pestaña del panel. El estado bajo **Validar y mapear tags** muestra el tiempo y la espuma de la misma celda. En pausa se detiene la emisión de nuevas muestras.
+En el panel, pulsa **Abrir flujo** o agrega `/red/` a la URL del servicio. El editor en Render abre directamente el diagrama en modo público de solo lectura. Para ver los cinco tags, abre **Depuración** en la barra lateral y pulsa **Iniciar simulación** en la pestaña del panel. El estado bajo **Validar y mapear tags** muestra el tiempo y la espuma de la misma celda. En pausa se detiene la emisión de nuevas muestras.
 
 Para cambiar la lógica, edita el flujo en la instancia local, pulsa **Desplegar**, comprueba los cambios de `node-red/ok20.json` y súbelos a GitHub. Tras el despliegue en Render, recarga la pestaña del editor. La clave de integración `OK20_API_KEY` se reserva para `/scada`.
 

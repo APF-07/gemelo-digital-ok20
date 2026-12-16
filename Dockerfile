@@ -11,7 +11,7 @@ RUN apt-get update \
 
 WORKDIR /srv/ok20
 RUN npm install --no-save --no-package-lock --omit=dev --no-audit --no-fund \
-    node-red@5.0.6 express@4.22.2 http-proxy-middleware@4.2.2 bcryptjs@3.0.3
+    node-red@5.0.6 express@4.22.2 http-proxy-middleware@4.2.2
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
 COPY app.py modelo_celda.py iniciar_capa2.py servidor_render.py ./
